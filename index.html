@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>My expenses</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="A monthly expense tracker for cash, bank and wallet accounts, in English and Roman Urdu. No login, and your data stays in your browser."
+    />
+    <!-- Only files from this site may load, and nothing can be sent anywhere. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#f3f3f7" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body data-view="month">
+    <header>
+      <div class="wrap">
+        <div class="top">
+          <h1 id="page-title">My expenses</h1>
+          <button type="button" id="language" data-act="language"></button>
+          <nav aria-label="Main">
+            <a href="#month" data-icon="wallet">Month</a>
+            <a href="#report" data-icon="chart-column">Report</a>
+            <a href="#accounts" data-icon="layout-grid">Accounts</a>
+            <button type="button" data-act="add" data-icon="plus">
+              <span class="sr">Add</span>
+            </button>
+          </nav>
+        </div>
+        <div class="hero">
+          <div class="total">
+            <span>Cash and bank total</span>
+            <b class="num" id="total">Rs 0</b>
+            <span id="total-savings"></span>
+          </div>
+          <div class="purses" id="purses"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- Shown after two seconds unless the app starts and hides it. -->
+      <div id="note" class="starting" role="status">
+        The app did not start. If you opened this file directly, run it from a local web server
+        instead. The README shows how.
+      </div>
+
+      <section id="view-month">
+        <div class="month">
+          <button
+            class="ic"
+            data-act="month-back"
+            data-icon="chevron-left"
+            aria-label="Previous month"
+          ></button>
+          <h2 id="month-name"></h2>
+          <button
+            class="ic"
+            data-act="month-forward"
+            data-icon="chevron-right"
+            aria-label="Next month"
+          ></button>
+          <button class="btn alt" data-act="month-now" id="month-now">This month</button>
+        </div>
+        <div id="start" class="empty" hidden>
+          <h3>Start with what you have now</h3>
+          <p>Enter what is in each account once. After that the app keeps count.</p>
+          <button class="btn" data-act="start">Enter balances</button>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="stats" id="stats"></div>
+            <h2>Where it went</h2>
+            <div class="bars" id="month-categories"></div>
+          </div>
+          <div>
+            <h2>Entries</h2>
+            <div class="tools">
+              <input
+                id="search"
+                type="search"
+                placeholder="Search entries"
+                aria-label="Search entries"
+              />
+              <select id="account-filter" aria-label="Filter by account"></select>
+            </div>
+            <div id="entries"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-report" hidden>
+        <div class="report-controls">
+          <div class="seg" id="report-range"></div>
+          <select id="report-category" aria-label="Category in report"></select>
+        </div>
+        <p class="find" id="finding"></p>
+        <p class="mute" id="finding-detail"></p>
+        <div class="card chart">
+          <div id="chart"></div>
+          <div id="chart-labels"></div>
+          <p class="mute space-s">Tap a bar to open that month.</p>
+        </div>
+        <div class="cols space-l">
+          <div>
+            <h2>By category</h2>
+            <div class="bars" id="report-categories"></div>
+          </div>
+          <div>
+            <h2>Cash or bank</h2>
+            <div id="cash-split"></div>
+          </div>
+        </div>
+        <div id="fuel"></div>
+        <h2 class="space-l">Savings</h2>
+        <p class="find small" id="savings-finding"></p>
+        <div class="bars" id="savings-bars"></div>
+        <div class="hd space-l">
+          <h2>Month by month</h2>
+          <button class="btn alt" data-act="csv" data-icon="download">Download</button>
+        </div>
+        <div class="scroll" tabindex="0" aria-label="Month by month table">
+          <table id="report-table"></table>
+        </div>
+      </section>
+
+      <section id="view-accounts" hidden>
+        <div class="cols">
+          <div>
+            <div class="hd">
+              <h2>Accounts</h2>
+              <button class="btn alt" data-act="new-account">Add account</button>
+            </div>
+            <div class="list" id="account-list"></div>
+            <h2 class="space-l">Monthly salary</h2>
+            <div class="list" id="salary"></div>
+            <h2 class="space-l">Backup</h2>
+            <div class="card backup">
+              <p>
+                Your entries are kept only in this browser. Save a backup file often, and use it to
+                move to another phone or computer.
+              </p>
+              <p class="mute" id="last-backup"></p>
+              <button class="btn" data-act="backup" data-icon="download">Save backup</button>
+              <button class="btn alt" data-act="choose-backup" data-icon="upload">
+                Restore backup
+              </button>
+              <input type="file" id="backup-file" accept=".json,application/json" hidden />
+            </div>
+          </div>
+          <div>
+            <div class="hd">
+              <h2>Categories</h2>
+              <button class="btn alt" data-act="new-category">Add category</button>
+            </div>
+            <div class="list" id="category-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="entry-dialog" aria-labelledby="entry-title">
+      <form id="entry-form" novalidate>
+        <div class="hd">
+          <h2 id="entry-title"></h2>
+          <button
+            type="button"
+            class="ic"
+            data-act="close"
+            data-icon="x"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="seg" id="entry-kinds"></div>
+        <label
+          >Amount (Rs)<input
+            id="entry-amount"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0"
+        /></label>
+        <div class="lab">
+          <span id="entry-account-label"></span>
+          <div class="chips" id="entry-accounts"></div>
+        </div>
+        <div class="lab" id="entry-to-box">
+          <span id="entry-to-label"></span>
+          <div class="chips" id="entry-to"></div>
+        </div>
+        <p class="mute" id="entry-after"></p>
+        <div class="lab" id="entry-category-box">
+          <span>Category</span>
+          <div class="chips" id="entry-categories"></div>
+        </div>
+        <div id="entry-fuel-box" class="two">
+          <label
+            >Litres (optional)<input id="entry-litres" inputmode="decimal" autocomplete="off"
+          /></label>
+          <label
+            >Meter reading, km (optional)<input
+              id="entry-meter"
+              inputmode="decimal"
+              autocomplete="off"
+          /></label>
+          <p class="mute full" id="entry-per-litre"></p>
+        </div>
+        <div class="two">
+          <label>Date<input id="entry-date" type="date" /></label>
+          <label>Count in month<select id="entry-month"></select></label>
+        </div>
+        <label>Note (optional)<input id="entry-note" autocomplete="off" maxlength="120" /></label>
+        <p class="err" id="entry-error" role="alert" hidden></p>
+        <div class="foot">
+          <button type="button" class="btn del" id="entry-delete" data-act="delete-entry">
+            Delete
+          </button>
+          <button class="btn">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="category-dialog" aria-labelledby="category-title">
+      <form id="category-form" novalidate>
+        <div class="hd">
+          <h2 id="category-title"></h2>
+          <button
+            type="button"
+            class="ic"
+            data-act="close"
+            data-icon="x"
+            aria-label="Close"
+          ></button>
+        </div>
+        <label>Name<input id="category-name" autocomplete="off" maxlength="30" /></label>
+        <label
+          >Monthly limit in Rs (optional)<input
+            id="category-limit"
+            inputmode="decimal"
+            autocomplete="off"
+        /></label>
+        <div class="lab">
+          <span>Icon</span>
+          <div class="chips sq" id="category-icons"></div>
+        </div>
+        <div class="lab">
+          <span>Colour</span>
+          <div class="chips sq" id="category-colours"></div>
+        </div>
+        <p class="err" id="category-error" role="alert" hidden></p>
+        <div class="foot">
+          <button type="button" class="btn del" id="category-remove" data-act="remove-category">
+            Remove
+          </button>
+          <button class="btn">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="account-dialog" aria-labelledby="account-title">
+      <form id="account-form" novalidate>
+        <div class="hd">
+          <h2 id="account-title"></h2>
+          <button
+            type="button"
+            class="ic"
+            data-act="close"
+            data-icon="x"
+            aria-label="Close"
+          ></button>
+        </div>
+        <label>Name<input id="account-name" autocomplete="off" maxlength="30" /></label>
+        <div class="lab">
+          <span>Type</span>
+          <div class="seg" id="account-types"></div>
+        </div>
+        <label
+          >Balance right now (Rs)<input
+            id="account-balance"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0"
+        /></label>
+        <p class="mute">
+          Changing the balance corrects it without counting as an expense or money in.
+        </p>
+        <p class="err" id="account-error" role="alert" hidden></p>
+        <div class="foot">
+          <button type="button" class="btn del" id="account-remove" data-act="remove-account">
+            Remove
+          </button>
+          <button class="btn">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="salary-dialog" aria-labelledby="salary-title">
+      <form id="salary-form" novalidate>
+        <div class="hd">
+          <h2 id="salary-title">Monthly salary</h2>
+          <button
+            type="button"
+            class="ic"
+            data-act="close"
+            data-icon="x"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="seg" id="salary-on"></div>
+        <label
+          >Amount (Rs)<input
+            id="salary-amount"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0"
+        /></label>
+        <div class="two">
+          <label>Day of month<select id="salary-day"></select></label>
+          <label>Next salary<select id="salary-next"></select></label>
+        </div>
+        <div class="lab">
+          <span>Received in</span>
+          <div class="chips" id="salary-accounts"></div>
+        </div>
+        <p class="mute">The app adds it by itself on that day, or the next time you open it.</p>
+        <p class="err" id="salary-error" role="alert" hidden></p>
+        <div class="foot"><button class="btn">Save</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="start-dialog" aria-labelledby="start-title">
+      <form id="start-form" novalidate>
+        <div class="hd">
+          <h2 id="start-title">What do you have now?</h2>
+          <button
+            type="button"
+            class="ic"
+            data-act="close"
+            data-icon="x"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div id="start-inputs"></div>
+        <p class="err" id="start-error" role="alert" hidden></p>
+        <div class="foot"><button class="btn">Save balances</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="restore-dialog" aria-labelledby="restore-title">
+      <form id="restore-form" novalidate>
+        <div class="hd">
+          <h2 id="restore-title">Restore this backup?</h2>
+          <button
+            type="button"
+            class="ic"
+            data-act="close"
+            data-icon="x"
+            aria-label="Close"
+          ></button>
+        </div>
+        <p id="restore-file"></p>
+        <p id="restore-replaces"></p>
+        <p class="err" id="restore-error" role="alert" hidden></p>
+        <div class="foot">
+          <button type="button" class="btn alt" data-act="close">Cancel</button>
+          <button class="btn">Restore</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
